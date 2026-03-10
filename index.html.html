@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>קידר מבנים — ניתוח שיחות</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&family=Frank+Ruhl+Libre:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-deep: #0a0a0f;
+    --bg-card: #111118;
+    --bg-card-hover: #16161f;
+    --gold: #c9a84c;
+    --gold-dim: #a08535;
+    --gold-glow: rgba(201, 168, 76, 0.12);
+    --text-primary: #e8e4dc;
+    --text-secondary: #8a8692;
+    --text-muted: #5a5666;
+    --border: rgba(201, 168, 76, 0.15);
+    --border-subtle: rgba(255, 255, 255, 0.06);
+  }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: 'Heebo', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Subtle grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 48px 24px 64px;
+    position: relative;
+  }
+
+  /* Top accent line */
+  .accent-line {
+    width: 48px;
+    height: 2px;
+    background: var(--gold);
+    margin-bottom: 40px;
+    opacity: 0;
+    animation: fadeSlideRight 0.8s ease-out 0.2s forwards;
+  }
+
+  /* Header */
+  .header {
+    margin-bottom: 48px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease-out 0.3s forwards;
+  }
+
+  .header-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 2.5px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: block;
+  }
+
+  .header-title {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: clamp(26px, 5vw, 34px);
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--text-primary);
+    max-width: 560px;
+  }
+
+  .header-subtitle {
+    font-size: 15px;
+    font-weight: 300;
+    color: var(--text-secondary);
+    margin-top: 16px;
+    line-height: 1.7;
+    max-width: 500px;
+  }
+
+  /* Gimmicks section */
+  .gimmicks {
+    margin-bottom: 44px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease-out 0.42s forwards;
+  }
+
+  .gimmicks-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .gimmick-row {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .gimmick-row:last-child { border-bottom: none; }
+
+  .gimmick-number {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: clamp(30px, 6.5vw, 40px);
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1;
+    min-width: 75px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .gimmick-text {
+    font-size: 14px;
+    font-weight: 300;
+    color: var(--text-secondary);
+    line-height: 1.7;
+  }
+
+  .gimmick-text strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  /* Preview section */
+  .preview-section {
+    margin-bottom: 48px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease-out 1.35s forwards;
+  }
+
+  .preview-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 22px;
+  }
+
+  .preview-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 480px) {
+    .preview-grid { grid-template-columns: 1fr; }
+  }
+
+  .preview-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 18px 20px;
+    transition: all 0.3s ease;
+  }
+
+  .preview-item:hover {
+    border-color: var(--border);
+  }
+
+  .preview-item-icon {
+    font-size: 14px;
+    color: var(--gold-dim);
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .preview-item-title {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+    line-height: 1.4;
+  }
+
+  .preview-item-desc {
+    font-size: 12.5px;
+    font-weight: 300;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: linear-gradient(to left, transparent, var(--border), transparent);
+    margin: 0 0 48px;
+  }
+
+  /* Insight cards */
+  .insights {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-bottom: 56px;
+  }
+
+  .insight {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 28px 28px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  .insight:nth-child(1) { animation: fadeUp 0.7s ease-out 0.7s forwards; }
+  .insight:nth-child(2) { animation: fadeUp 0.7s ease-out 0.85s forwards; }
+  .insight:nth-child(3) { animation: fadeUp 0.7s ease-out 1.0s forwards; }
+  .insight:nth-child(4) { animation: fadeUp 0.7s ease-out 1.15s forwards; }
+
+  .insight:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border);
+    transform: translateY(-2px);
+  }
+
+  .insight::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 3px;
+    height: 100%;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+    opacity: 0.6;
+    border-radius: 0 0 0 2px;
+  }
+
+  .insight-number {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--gold-dim);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .insight-number::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-subtle);
+    max-width: 60px;
+  }
+
+  .insight-headline {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: clamp(17px, 3.2vw, 19px);
+    font-weight: 700;
+    line-height: 1.55;
+    color: var(--text-primary);
+    margin-bottom: 12px;
+  }
+
+  .insight-body {
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 1.8;
+    color: var(--text-secondary);
+  }
+
+  .insight-body strong {
+    color: var(--text-primary);
+    font-weight: 400;
+  }
+
+  .insight-quote {
+    display: block;
+    margin-top: 10px;
+    padding-right: 14px;
+    border-right: 2px solid var(--gold-dim);
+    font-style: italic;
+    color: var(--gold);
+    font-weight: 400;
+    font-size: 13.5px;
+    line-height: 1.7;
+    opacity: 0.85;
+  }
+
+  /* Closer */
+  .closer {
+    text-align: center;
+    padding: 40px 0 0;
+    opacity: 0;
+    animation: fadeUp 0.8s ease-out 1.55s forwards;
+  }
+
+  .closer-divider {
+    width: 32px;
+    height: 1px;
+    background: var(--gold);
+    margin: 0 auto 32px;
+    opacity: 0.5;
+  }
+
+  .closer-text {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: clamp(22px, 4.5vw, 28px);
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.5;
+  }
+
+  .closer-text .gold {
+    color: var(--gold);
+  }
+
+  .closer-sub {
+    font-size: 14px;
+    font-weight: 300;
+    color: var(--text-muted);
+    margin-top: 16px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Footer mark */
+  .footer-mark {
+    text-align: center;
+    margin-top: 56px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border-subtle);
+    opacity: 0;
+    animation: fadeUp 0.6s ease-out 1.75s forwards;
+  }
+
+  .footer-mark span {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeSlideRight {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Mobile refinements */
+  @media (max-width: 480px) {
+    .container { padding: 36px 18px 48px; }
+    .insight { padding: 22px 20px 20px; }
+    .insights { gap: 14px; }
+    .header { margin-bottom: 36px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="accent-line"></div>
+
+  <div class="header">
+    <span class="header-label">ניתוח שיחות מכירה · קידר מבנים</span>
+    <h1 class="header-title">מה 6 שיחות מכירה גילו על הדרך שהלקוחות שלכם מחליטים</h1>
+    <p class="header-subtitle">לא סיכום שיחות. ניתוח של איפה בדיוק השיחה זזה קדימה, איפה היא נעצרת, ומה גורם ללקוח להגיד "אני בא".</p>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="gimmicks">
+    <div class="gimmicks-label">רגע, לפני הכל — כמה מספרים שקשה לפספס</div>
+
+    <div class="gimmick-row">
+      <div class="gimmick-number">14:6</div>
+      <div class="gimmick-text">הלקוחות הזכירו <strong>14 שמות רחובות ומיקומים ספציפיים</strong> ב-6 שיחות. אנשי המכירות הזכירו 6. הלקוחות מדברים בפינות רחוב. אנשי המכירות מדברים בשמות פרויקטים.</div>
+    </div>
+
+    <div class="gimmick-row">
+      <div class="gimmick-number">47"</div>
+      <div class="gimmick-text">הזמן הממוצע מרגע שהלקוח אמר <strong>"כן, אני בא"</strong> עד שנקבע תאריך לפגישה. אין "אני אחשוב על זה". ברגע שנוצרת תחושת "יש מה לראות" — הכל קורה לבד.</div>
+    </div>
+
+    <div class="gimmick-row">
+      <div class="gimmick-number">0</div>
+      <div class="gimmick-text">מספר הפעמים שאיש מכירות שאל <strong>"למה אתה מחפש עכשיו?"</strong> ב-6 שיחות. אפס. ובכל זאת, 3 מתוך 6 לקוחות התנדבו את התשובה בעצמם. הם רצו לספר. אף אחד לא שאל.</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="insights">
+
+    <div class="insight">
+      <div class="insight-number">01</div>
+      <div class="insight-headline">הפגישה לא נקבעה כי הלקוח שוכנע. היא נקבעה כי הוא הרגיש שיש מה לראות.</div>
+      <div class="insight-body">
+        בכל 5 השיחות שנסגרו לפגישה, הטריגר היה אותו דבר: <strong>תוכניות אמיתיות, 2–3 אופציות שמרגישות רלוונטיות</strong>, תחושה שמישהו הבין מה הוא צריך. אף אחד לא השתכנע ממצגת או מחומר שיווקי.
+        <span class="insight-quote">"אני רוצה סקיצה של הבנייה, לא פרסומת. זה הדבר הכי מדויק."</span>
+      </div>
+    </div>
+
+    <div class="insight">
+      <div class="insight-number">02</div>
+      <div class="insight-headline">זמן אכלוס מסנן לפני מחיר — וזה הפוך ממה שרוב היזמים חושבים.</div>
+      <div class="insight-body">
+        <strong>ב-5 מתוך 6 שיחות</strong>, הלקוח שאל על אכלוס לפני שאיש המכירות הספיק להעלות את זה. לקוחה אחת שמה עסקה בהולד בגלל 3 שנים המתנה. אחרת פסלה שנתיים. לקוח שלישי ביקש מאשת המכירות: "בואי נתחיל מזמני אכלוס." הם לא פתחו במחיר — הם פתחו ב<strong>"מתי אני נכנס."</strong>
+      </div>
+    </div>
+
+    <div class="insight">
+      <div class="insight-number">03</div>
+      <div class="insight-headline">הפסילות של הלקוחות הן רגשיות, לא רציונליות — ואף אחד לא מתעד אותן.</div>
+      <div class="insight-body">
+        אלה לא הערות צד. <strong>אלה הרגעים שמפילים עסקאות.</strong> ואף אחד מהם לא נרשם באף CRM. את הפסילות האלה אי אפשר לפתור בשכנוע — רק בהתאמה מדויקת יותר מלכתחילה.
+        <span class="insight-quote">"אין מצב שאגור במעלות." · "לא רוצה להרגיש את הפינה הזאת." · "הגינה נראתה קטנה" — למרות 50 מ"ר על הנייר.</span>
+      </div>
+    </div>
+
+    <div class="insight">
+      <div class="insight-number">04</div>
+      <div class="insight-headline">מה שמזיז תקציב זה לא הנחה — זה קרבה אישית למיקום.</div>
+      <div class="insight-body">
+        לקוחה שמעה מחיר <strong>20% מעל התקציב שלה</strong> ובמקום לפסול אמרה שזה מעניין אותה — כי היא גרה ברחוב סמוך. מהצד השני, לקוח אחר חשף שהמספר שהצהיר עליו כבר כולל מתיחה. <strong>הלקוחות לא מעגלים למעלה.</strong> חריגה מעבר קורה רק כשההתאמה מרגישה אישית.
+      </div>
+    </div>
+
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="preview-section">
+    <div class="preview-label">מה עוד מחכה בניתוח המלא</div>
+    <div class="preview-grid">
+      <div class="preview-item">
+        <span class="preview-item-icon">◆</span>
+        <div class="preview-item-title">6 פרופילי לקוח</div>
+        <div class="preview-item-desc">מי הם, מה מניע אותם, איפה הכאב, ואיך כל אחד מקבל החלטת רכישה אחרת</div>
+      </div>
+      <div class="preview-item">
+        <span class="preview-item-icon">◆</span>
+        <div class="preview-item-title">מסרים פרסומיים מוכנים</div>
+        <div class="preview-item-desc">קופי לקמפיינים שנכתב ממשפטים שהלקוחות עצמם אמרו — לא מדמיון של משרד</div>
+      </div>
+      <div class="preview-item">
+        <span class="preview-item-icon">◆</span>
+        <div class="preview-item-title">ניתוח דינמי של כל שיחה</div>
+        <div class="preview-item-desc">באיזה רגע בדיוק הפגישה נוצרה, מה איש המכירות עשה נכון, ומה הוא פיספס</div>
+      </div>
+      <div class="preview-item">
+        <span class="preview-item-icon">◆</span>
+        <div class="preview-item-title">10 פעולות למחר בבוקר</div>
+        <div class="preview-item-desc">שינויים ב-CRM, בפתיחת שיחה, בסגירת פגישה, ובמסרים השיווקיים — מוכן ליישום</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="closer">
+    <div class="closer-divider"></div>
+    <div class="closer-text">
+      זה מ-6 שיחות.<br>
+      עכשיו דמיין מה קורה <span class="gold">כשמנתחים 600.</span>
+    </div>
+    <div class="closer-sub">לא דגימה — מכונת התאמה שלמה.</div>
+  </div>
+
+  <div class="footer-mark">
+    <span>CALLSIGHT AI</span>
+  </div>
+
+</div>
+
+</body>
+</html>
